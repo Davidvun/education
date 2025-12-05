@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block title %}Create Quiz{% endblock %}
+{% block content %}
+<div class="max-w-2xl mx-auto">
+    <div class="mb-6">
+        <a href="{% url 'tutor_course_detail' unit.course.id %}" class="text-blue-600 hover:text-blue-800 flex items-center">
+            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+            </svg>
+            Back to {{ unit.course.title }}
+        </a>
+    </div>
+    
+    <h1 class="text-3xl font-bold mb-2">Create Quiz</h1>
+    <p class="text-gray-600 mb-8">Adding quiz to <span class="font-medium">Unit {{ unit.order }}: {{ unit.title }}</span></p>
+    
+    <form method="post" class="bg-white shadow-md rounded-lg p-8">
+        {% csrf_token %}
+        <div class="mb-6">
+            <label class="block text-gray-700 font-bold mb-2">Quiz Title <span class="text-red-500">*</span></label>
+            <input type="text" name="title" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter quiz title">
+        </div>
+        <div class="mb-6">
+            <label class="block text-gray-700 font-bold mb-2">Description</label>
+            <textarea name="description" rows="3" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Describe what this quiz covers (optional)"></textarea>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+            <div>
+                <label class="block text-gray-700 font-bold mb-2">Pass Percentage</label>
+                <div class="relative">
+                    <input type="number" name="pass_percentage" value="70" min="0" max="100" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    <span class="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-500">%</span>
+                </div>
+                <p class="text-sm text-gray-500 mt-1">Minimum score to pass</p>
+            </div>
+            <div>
+                <label class="block text-gray-700 font-bold mb-2">Time Limit</label>
+                <div class="relative">
+                    <input type="number" name="time_limit" value="30" min="1" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    <span class="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-500">min</span>
+                </div>
+                <p class="text-sm text-gray-500 mt-1">Time allowed to complete</p>
+            </div>
+            <div>
+                <label class="block text-gray-700 font-bold mb-2">Max Attempts</label>
+                <div class="relative">
+                    <input type="number" name="max_attempts" value="0" min="0" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                <p class="text-sm text-gray-500 mt-1">0 = unlimited attempts</p>
+            </div>
+        </div>
+        <div class="mb-8">
+            <label class="block text-gray-700 font-bold mb-2">Deadline (Optional)</label>
+            <input type="datetime-local" name="deadline" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            <p class="text-sm text-gray-500 mt-1">Students cannot take the quiz after this date. Leave empty for no deadline.</p>
+        </div>
+        <div class="flex justify-between items-center pt-4 border-t">
+            <a href="{% url 'tutor_course_detail' unit.course.id %}" class="px-6 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 transition">Cancel</a>
+            <button type="submit" class="px-8 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition font-medium">
+                Create Quiz & Add Questions
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

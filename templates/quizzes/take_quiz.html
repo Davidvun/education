@@ -1,0 +1,255 @@
+{% extends 'base.html' %}
+{% block title %}Take Quiz{% endblock %}
+{% block content %}
+<div class="max-w-3xl mx-auto">
+    <div class="flex justify-between items-center mb-6">
+        <h1 class="text-3xl font-bold">{{ quiz.title }}</h1>
+        <div id="timer" class="bg-red-600 text-white px-6 py-3 rounded-lg text-xl font-bold shadow-lg">
+            <span id="timer-display">{{ quiz.time_limit }}:00</span>
+        </div>
+    </div>
+    
+    <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6">
+        <div class="flex flex-wrap gap-4 items-center">
+            <p class="text-yellow-800"><strong>Time Limit:</strong> {{ quiz.time_limit }} minutes</p>
+            <p class="text-yellow-800"><strong>Pass:</strong> {{ quiz.pass_percentage }}%</p>
+            <p class="text-yellow-800"><strong>Questions:</strong> <span id="current-question">1</span>/{{ questions|length }}</p>
+            {% if quiz.max_attempts > 0 %}
+            <p class="text-yellow-800"><strong>Attempt:</strong> {{ attempt_count|add:1 }} of {{ quiz.max_attempts }}</p>
+            {% else %}
+            <p class="text-yellow-800"><strong>Attempts:</strong> Unlimited</p>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div id="time-warning" class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-6">
+        <strong>Warning!</strong> Less than 1 minute remaining. Your quiz will auto-submit when time runs out.
+    </div>
+    
+    <div class="mb-6">
+        <div class="flex gap-2 flex-wrap" id="question-nav">
+            {% for q in questions %}
+            <button type="button" 
+                    data-question="{{ forloop.counter0 }}" 
+                    class="question-dot w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold border-2 border-gray-300 bg-white hover:border-blue-500 transition {% if forloop.first %}border-blue-500 bg-blue-100{% endif %}">
+                {{ forloop.counter }}
+            </button>
+            {% endfor %}
+        </div>
+    </div>
+    
+    <form id="quiz-form">
+        {% csrf_token %}
+        {% for q in questions %}
+        <div class="question-card bg-white rounded-lg shadow-md p-6 mb-6 {% if not forloop.first %}hidden{% endif %}" data-index="{{ forloop.counter0 }}">
+            <div class="flex items-center justify-between mb-4">
+                <span class="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm font-medium">Question {{ forloop.counter }}</span>
+                <span class="text-gray-500 text-sm">{{ q.points }} point{{ q.points|pluralize }}</span>
+            </div>
+            <p class="font-bold text-lg mb-6">{{ q.question_text }}</p>
+            <div class="space-y-3">
+                {% for answer in q.answers.all %}
+                <label class="flex items-center p-4 bg-gray-50 rounded-lg hover:bg-blue-50 cursor-pointer border-2 border-transparent hover:border-blue-200 transition answer-option" data-question="{{ forloop.parentloop.counter0 }}">
+                    <input type="radio" name="q{{ q.id }}" value="{{ answer.id }}" class="w-5 h-5 text-blue-600">
+                    <span class="ml-4 text-gray-700">{{ answer.answer_text }}</span>
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+        
+        <div class="flex justify-between items-center bg-white rounded-lg shadow-md p-4">
+            <button type="button" id="prev-btn" class="px-6 py-3 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 font-medium disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                Previous
+            </button>
+            <span class="text-gray-600 font-medium" id="progress-text">Question 1 of {{ questions|length }}</span>
+            <button type="button" id="next-btn" class="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium {% if questions|length == 1 %}hidden{% endif %}">
+                Next
+            </button>
+            <button type="submit" id="submit-btn" class="px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium {% if questions|length > 1 %}hidden{% endif %}">
+                Submit Quiz
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+(function() {
+    const timeLimit = {{ quiz.time_limit }};
+    let timeRemaining = timeLimit * 60;
+    const timerDisplay = document.getElementById('timer-display');
+    const timerBox = document.getElementById('timer');
+    const timeWarning = document.getElementById('time-warning');
+    const submitBtn = document.getElementById('submit-btn');
+    const nextBtn = document.getElementById('next-btn');
+    const prevBtn = document.getElementById('prev-btn');
+    const quizForm = document.getElementById('quiz-form');
+    const questionCards = document.querySelectorAll('.question-card');
+    const questionDots = document.querySelectorAll('.question-dot');
+    const progressText = document.getElementById('progress-text');
+    const currentQuestionSpan = document.getElementById('current-question');
+    const totalQuestions = {{ questions|length }};
+    let currentQuestion = 0;
+    let timerInterval;
+    let isSubmitting = false;
+    let answeredQuestions = new Set();
+    
+    function updateTimerDisplay() {
+        const minutes = Math.floor(timeRemaining / 60);
+        const seconds = timeRemaining % 60;
+        timerDisplay.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+        
+        if (timeRemaining <= 60) {
+            timerBox.classList.remove('bg-red-600');
+            timerBox.classList.add('bg-red-700', 'animate-pulse');
+            timeWarning.classList.remove('hidden');
+        } else if (timeRemaining <= 300) {
+            timerBox.classList.remove('bg-red-600');
+            timerBox.classList.add('bg-orange-500');
+        }
+    }
+    
+    function showQuestion(index) {
+        questionCards.forEach((card, i) => {
+            if (i === index) {
+                card.classList.remove('hidden');
+            } else {
+                card.classList.add('hidden');
+            }
+        });
+        
+        questionDots.forEach((dot, i) => {
+            if (i === index) {
+                dot.classList.add('border-blue-500', 'bg-blue-100');
+            } else {
+                dot.classList.remove('border-blue-500', 'bg-blue-100');
+            }
+        });
+        
+        currentQuestion = index;
+        currentQuestionSpan.textContent = index + 1;
+        progressText.textContent = `Question ${index + 1} of ${totalQuestions}`;
+        
+        prevBtn.disabled = index === 0;
+        
+        if (index === totalQuestions - 1) {
+            nextBtn.classList.add('hidden');
+            submitBtn.classList.remove('hidden');
+        } else {
+            nextBtn.classList.remove('hidden');
+            submitBtn.classList.add('hidden');
+        }
+    }
+    
+    function markAnswered(questionIndex) {
+        answeredQuestions.add(questionIndex);
+        questionDots[questionIndex].classList.add('bg-green-200', 'border-green-500');
+    }
+    
+    document.querySelectorAll('.answer-option input').forEach(input => {
+        input.addEventListener('change', function() {
+            const questionIndex = parseInt(this.closest('.question-card').dataset.index);
+            markAnswered(questionIndex);
+        });
+    });
+    
+    questionDots.forEach(dot => {
+        dot.addEventListener('click', function() {
+            const index = parseInt(this.dataset.question);
+            showQuestion(index);
+        });
+    });
+    
+    nextBtn.addEventListener('click', function() {
+        if (currentQuestion < totalQuestions - 1) {
+            showQuestion(currentQuestion + 1);
+        }
+    });
+    
+    prevBtn.addEventListener('click', function() {
+        if (currentQuestion > 0) {
+            showQuestion(currentQuestion - 1);
+        }
+    });
+    
+    async function submitQuiz() {
+        if (isSubmitting) return;
+        isSubmitting = true;
+        
+        clearInterval(timerInterval);
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Submitting...";
+        
+        const formData = new FormData(quizForm);
+        const answers = [];
+        {% for q in questions %}
+        const q{{ q.id }} = formData.get('q{{ q.id }}');
+        if (q{{ q.id }}) answers.push({question_id: {{ q.id }}, answer_id: parseInt(q{{ q.id }})});
+        {% endfor %}
+        
+        try {
+            const response = await fetch('{% url "submit_quiz" quiz.id %}', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json', 'X-CSRFToken': formData.get('csrfmiddlewaretoken')},
+                body: JSON.stringify({answers})
+            });
+            const data = await response.json();
+            
+            if (data.error) {
+                alert('Error: ' + data.error);
+                window.location.href = '{% url "course_learn" quiz.get_course.id %}';
+                return;
+            }
+            
+            const timeTaken = (timeLimit * 60) - timeRemaining;
+            const minutesTaken = Math.floor(timeTaken / 60);
+            const secondsTaken = timeTaken % 60;
+            
+            alert(`Quiz Complete!\n\nScore: ${data.score}/${data.total_points}\nPercentage: ${data.percentage.toFixed(1)}%\nTime Taken: ${minutesTaken}m ${secondsTaken}s\nStatus: ${data.is_passed ? 'PASSED' : 'FAILED'}`);
+            window.location.href = '/quizzes/attempts/' + data.attempt_id + '/results/';
+        } catch (error) {
+            isSubmitting = false;
+            submitBtn.disabled = false;
+            submitBtn.textContent = "Submit Quiz";
+            alert('Error submitting quiz. Please try again.');
+        }
+    }
+    
+    function startTimer() {
+        timerInterval = setInterval(function() {
+            timeRemaining--;
+            updateTimerDisplay();
+            
+            if (timeRemaining <= 0) {
+                clearInterval(timerInterval);
+                timerDisplay.textContent = "Time's Up!";
+                submitQuiz();
+            }
+        }, 1000);
+    }
+    
+    updateTimerDisplay();
+    startTimer();
+    
+    quizForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const unanswered = totalQuestions - answeredQuestions.size;
+        if (unanswered > 0) {
+            if (!confirm(`You have ${unanswered} unanswered question(s). Are you sure you want to submit?`)) {
+                return;
+            }
+        }
+        submitQuiz();
+    });
+    
+    window.addEventListener('beforeunload', function(e) {
+        if (timeRemaining > 0 && !isSubmitting) {
+            e.preventDefault();
+            e.returnValue = 'Your quiz is still in progress. Are you sure you want to leave?';
+            return e.returnValue;
+        }
+    });
+})();
+</script>
+{% endblock %}

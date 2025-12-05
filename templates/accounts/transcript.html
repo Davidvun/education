@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+
+{% block title %}Academic Transcript - {{ student.get_full_name|default:student.username }} - EduVault{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <div class="mb-6 flex justify-between items-center no-print">
+        <a href="javascript:history.back()" class="text-purple-600 hover:text-purple-800 flex items-center">
+            <span class="mr-2">&larr;</span> Back
+        </a>
+        <button onclick="window.print()" class="px-6 py-3 bg-gradient-to-r from-purple-600 to-blue-600 text-white font-semibold rounded-xl hover:from-purple-700 hover:to-blue-700 transition shadow-lg flex items-center">
+            <span class="mr-2">🖨️</span> Print Transcript
+        </button>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-xl p-8 print:shadow-none print:p-4" id="transcript">
+        <div class="text-center border-b-2 border-gray-200 pb-6 mb-6">
+            <div class="w-20 h-20 bg-gradient-to-br from-purple-500 to-blue-500 rounded-full flex items-center justify-center mx-auto mb-4 print:hidden">
+                <span class="text-4xl">📚</span>
+            </div>
+            <h1 class="text-3xl font-bold text-gray-900">EduVault</h1>
+            <h2 class="text-xl text-gray-600 mt-2">Academic Transcript</h2>
+        </div>
+
+        <div class="grid grid-cols-2 gap-6 mb-8 p-6 bg-gray-50 rounded-xl print:bg-white print:border print:border-gray-300">
+            <div>
+                <p class="text-sm text-gray-500">Student Name</p>
+                <p class="font-semibold text-gray-900">{{ student.get_full_name|default:student.username }}</p>
+            </div>
+            <div>
+                <p class="text-sm text-gray-500">Username</p>
+                <p class="font-semibold text-gray-900">{{ student.username }}</p>
+            </div>
+            <div>
+                <p class="text-sm text-gray-500">Email</p>
+                <p class="font-semibold text-gray-900">{{ student.email }}</p>
+            </div>
+            <div>
+                <p class="text-sm text-gray-500">Section</p>
+                <p class="font-semibold text-gray-900">
+                    {% if student.section %}{{ student.section.code }} - {{ student.section.full_name }}{% else %}Not assigned{% endif %}
+                </p>
+            </div>
+            <div>
+                <p class="text-sm text-gray-500">Year Level</p>
+                <p class="font-semibold text-gray-900">{{ student.get_year_level_display|default:"Not assigned" }}</p>
+            </div>
+            <div>
+                <p class="text-sm text-gray-500">Date Generated</p>
+                <p class="font-semibold text-gray-900">{% now "F j, Y" %}</p>
+            </div>
+        </div>
+
+        <h3 class="text-xl font-bold text-gray-900 mb-4">Enrolled Courses</h3>
+        
+        {% if transcript_data %}
+        <table class="w-full mb-8">
+            <thead>
+                <tr class="border-b-2 border-gray-200">
+                    <th class="py-3 text-left text-sm font-semibold text-gray-600">Course</th>
+                    <th class="py-3 text-left text-sm font-semibold text-gray-600">Code</th>
+                    <th class="py-3 text-center text-sm font-semibold text-gray-600">Progress</th>
+                    <th class="py-3 text-center text-sm font-semibold text-gray-600">Quizzes</th>
+                    <th class="py-3 text-center text-sm font-semibold text-gray-600">Avg Score</th>
+                    <th class="py-3 text-left text-sm font-semibold text-gray-600">Enrolled</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+                {% for item in transcript_data %}
+                <tr>
+                    <td class="py-4 font-medium text-gray-900">{{ item.course.title }}</td>
+                    <td class="py-4 text-gray-600">{{ item.course.code|default:"-" }}</td>
+                    <td class="py-4 text-center">
+                        <div class="w-full bg-gray-200 rounded-full h-2 mb-1">
+                            <div class="bg-purple-600 h-2 rounded-full" style="width: {{ item.progress|floatformat:0 }}%"></div>
+                        </div>
+                        <span class="text-sm text-gray-600">{{ item.progress|floatformat:1 }}%</span>
+                    </td>
+                    <td class="py-4 text-center text-gray-600">{{ item.quiz_count }}</td>
+                    <td class="py-4 text-center">
+                        {% if item.avg_score > 0 %}
+                        <span class="px-2 py-1 {% if item.avg_score >= 70 %}bg-green-100 text-green-700{% elif item.avg_score >= 50 %}bg-yellow-100 text-yellow-700{% else %}bg-red-100 text-red-700{% endif %} rounded-lg font-medium">
+                            {{ item.avg_score|floatformat:1 }}%
+                        </span>
+                        {% else %}
+                        <span class="text-gray-400">-</span>
+                        {% endif %}
+                    </td>
+                    <td class="py-4 text-gray-600">{{ item.enrollment.enrolled_at|date:"M d, Y" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="text-center py-12 text-gray-500">
+            <p>No enrolled courses found.</p>
+        </div>
+        {% endif %}
+
+        <div class="border-t-2 border-gray-200 pt-6 mt-8 text-center text-gray-500 text-sm">
+            <p>This transcript was generated electronically by EduVault Learning Platform.</p>
+            <p>Generated on {% now "F j, Y \a\t H:i" %}</p>
+        </div>
+    </div>
+</div>
+
+<style>
+@media print {
+    .no-print { display: none !important; }
+    body { background: white !important; }
+    nav, footer { display: none !important; }
+    main { padding: 0 !important; margin: 0 !important; max-width: none !important; }
+}
+</style>
+{% endblock %}

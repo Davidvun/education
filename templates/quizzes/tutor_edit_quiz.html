@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+{% block title %}Edit Quiz{% endblock %}
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <div class="mb-6">
+        {% with course=quiz.get_course %}
+        {% if course %}
+        <a href="{% url 'tutor_course_detail' course.id %}" class="text-blue-600 hover:text-blue-800 flex items-center">
+            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+            </svg>
+            Back to {{ course.title }}
+        </a>
+        {% endif %}
+        {% endwith %}
+    </div>
+    
+    <div class="flex justify-between items-center mb-8">
+        <div>
+            <h1 class="text-3xl font-bold">Edit Quiz: {{ quiz.title }}</h1>
+            {% if quiz.video %}
+            <p class="text-gray-600 mt-1">Video: {{ quiz.video.title }}</p>
+            {% elif quiz.unit %}
+            <p class="text-gray-600 mt-1">Unit: {{ quiz.unit.title }}</p>
+            {% endif %}
+        </div>
+        <a href="{% url 'tutor_add_question' quiz.id %}" class="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center">
+            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+            </svg>
+            Add Question
+        </a>
+    </div>
+    
+    <form method="post" class="bg-white shadow-md rounded-lg p-8 mb-6">
+        {% csrf_token %}
+        <div class="mb-6">
+            <label class="block text-gray-700 font-bold mb-2">Quiz Title</label>
+            <input type="text" name="title" value="{{ quiz.title }}" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+        </div>
+        <div class="mb-6">
+            <label class="block text-gray-700 font-bold mb-2">Description</label>
+            <textarea name="description" rows="3" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">{{ quiz.description }}</textarea>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+            <div>
+                <label class="block text-gray-700 font-bold mb-2">Pass Percentage</label>
+                <div class="relative">
+                    <input type="number" name="pass_percentage" value="{{ quiz.pass_percentage }}" min="0" max="100" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    <span class="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-500">%</span>
+                </div>
+            </div>
+            <div>
+                <label class="block text-gray-700 font-bold mb-2">Time Limit</label>
+                <div class="relative">
+                    <input type="number" name="time_limit" value="{{ quiz.time_limit }}" min="1" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    <span class="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-500">min</span>
+                </div>
+            </div>
+            <div>
+                <label class="block text-gray-700 font-bold mb-2">Max Attempts</label>
+                <div class="relative">
+                    <input type="number" name="max_attempts" value="{{ quiz.max_attempts }}" min="0" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                <p class="text-sm text-gray-500 mt-1">0 = unlimited</p>
+            </div>
+            <div class="flex items-end">
+                <label class="flex items-center px-4 py-3 border border-gray-300 rounded-lg w-full cursor-pointer hover:bg-gray-50">
+                    <input type="checkbox" name="is_active" {% if quiz.is_active %}checked{% endif %} class="w-5 h-5 text-blue-600 rounded">
+                    <span class="ml-3 text-gray-700 font-medium">Quiz Active</span>
+                </label>
+            </div>
+        </div>
+        <div class="mb-6">
+            <label class="block text-gray-700 font-bold mb-2">Deadline (Optional)</label>
+            <input type="datetime-local" name="deadline" value="{% if quiz.deadline %}{{ quiz.deadline|date:'Y-m-d\TH:i' }}{% endif %}" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            <p class="text-sm text-gray-500 mt-1">Students cannot take the quiz after this deadline. Leave empty for no deadline.</p>
+        </div>
+        <button type="submit" class="px-8 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium">Update Quiz</button>
+    </form>
+    
+    <div class="bg-white rounded-lg shadow-md p-6">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-2xl font-bold">Questions</h2>
+            <span class="text-gray-500">{{ questions.count }} question{{ questions.count|pluralize }}</span>
+        </div>
+        {% for q in questions %}
+        <div class="p-5 bg-gray-50 rounded-lg mb-4 border border-gray-200">
+            <div class="flex justify-between items-start">
+                <div class="flex-1">
+                    <div class="flex items-center mb-2">
+                        <span class="px-2 py-1 bg-blue-100 text-blue-800 text-xs font-medium rounded mr-2">Q{{ forloop.counter }}</span>
+                        <span class="px-2 py-1 bg-gray-100 text-gray-600 text-xs rounded">{{ q.points }} point{{ q.points|pluralize }}</span>
+                    </div>
+                    <p class="font-medium text-gray-900 text-lg">{{ q.question_text }}</p>
+                    <div class="mt-3 space-y-2">
+                        {% for answer in q.answers.all %}
+                        <div class="flex items-center {% if answer.is_correct %}text-green-700 bg-green-50 px-3 py-2 rounded{% else %}text-gray-600 px-3 py-2{% endif %}">
+                            <span class="w-6 h-6 flex items-center justify-center rounded-full border {% if answer.is_correct %}border-green-500 bg-green-500 text-white{% else %}border-gray-300{% endif %} text-sm mr-3">
+                                {% if answer.is_correct %}✓{% else %}{{ forloop.counter }}{% endif %}
+                            </span>
+                            <span>{{ answer.answer_text }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                <a href="{% url 'tutor_delete_question' q.id %}" class="ml-4 px-3 py-1 text-red-600 hover:text-red-900 hover:bg-red-50 rounded text-sm" onclick="return confirm('Are you sure you want to delete this question?')">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                    </svg>
+                </a>
+            </div>
+        </div>
+        {% empty %}
+        <div class="text-center py-12">
+            <svg class="w-16 h-16 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <p class="text-gray-500 mb-4">No questions added yet</p>
+            <a href="{% url 'tutor_add_question' quiz.id %}" class="inline-flex items-center px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                </svg>
+                Add First Question
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+{% block title %}Course Catalog{% endblock %}
+{% block content %}
+<div class="mb-8">
+    <h1 class="text-3xl font-bold text-gray-900">Browse Courses</h1>
+    <p class="text-gray-600 mt-1">Explore our collection of courses designed for your learning journey</p>
+</div>
+
+<div class="bg-white rounded-2xl shadow-lg p-6 mb-8">
+    <form method="get" class="flex flex-wrap gap-4 items-end">
+        <div class="flex-1 min-w-[200px]">
+            <label class="block text-sm font-semibold text-gray-700 mb-2">Search</label>
+            <input type="text" name="q" value="{{ search_query }}" placeholder="Search courses..." class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+        </div>
+        
+        <div class="min-w-[150px]">
+            <label class="block text-sm font-semibold text-gray-700 mb-2">Category</label>
+            <select name="category" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                <option value="">All Categories</option>
+                {% for cat in categories %}
+                <option value="{{ cat.id }}" {% if selected_category == cat.id|stringformat:"s" %}selected{% endif %}>{{ cat.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <div class="min-w-[150px]">
+            <label class="block text-sm font-semibold text-gray-700 mb-2">Section</label>
+            <select name="section" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                <option value="">All Sections</option>
+                {% for section in sections %}
+                <option value="{{ section.id }}" {% if selected_section == section.id|stringformat:"s" %}selected{% endif %}>{{ section.code }} - {{ section.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <div class="min-w-[150px]">
+            <label class="block text-sm font-semibold text-gray-700 mb-2">Year Level</label>
+            <select name="year" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                <option value="">All Years</option>
+                {% for value, label in year_choices %}
+                <option value="{{ value }}" {% if selected_year == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <button type="submit" class="px-6 py-3 bg-gradient-to-r from-purple-600 to-blue-600 text-white font-semibold rounded-xl hover:from-purple-700 hover:to-blue-700 transition shadow-lg">
+            Search
+        </button>
+        <a href="{% url 'course_catalog' %}" class="px-6 py-3 bg-gray-100 text-gray-700 font-semibold rounded-xl hover:bg-gray-200 transition">
+            Clear
+        </a>
+    </form>
+</div>
+
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    {% for course in page_obj %}
+    <div class="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-xl transition card-hover">
+        {% if course.thumbnail %}
+        <img src="{{ course.thumbnail.url }}" class="w-full h-48 object-cover">
+        {% else %}
+        <div class="w-full h-48 bg-gradient-to-br from-purple-400 to-blue-500 flex items-center justify-center">
+            <span class="text-6xl">📚</span>
+        </div>
+        {% endif %}
+        
+        <div class="p-6">
+            <div class="flex items-center gap-2 mb-2">
+                {% if course.code %}
+                <span class="px-2 py-1 bg-purple-100 text-purple-700 text-xs font-bold rounded">{{ course.code }}</span>
+                {% endif %}
+                {% if course.year_level %}
+                <span class="px-2 py-1 bg-blue-100 text-blue-700 text-xs font-medium rounded">{{ course.get_year_level_display }}</span>
+                {% endif %}
+            </div>
+            
+            <h3 class="text-xl font-bold text-gray-900 mb-2">{{ course.title }}</h3>
+            <p class="text-gray-600 text-sm mb-4 line-clamp-2">{{ course.description|truncatewords:20 }}</p>
+            
+            <div class="flex items-center gap-2 mb-4">
+                <div class="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center">
+                    <span class="text-gray-600 text-xs font-bold">{{ course.tutor.first_name.0|default:course.tutor.username.0|upper }}</span>
+                </div>
+                <span class="text-gray-600 text-sm">{{ course.tutor.get_full_name|default:course.tutor.username }}</span>
+            </div>
+            
+            {% if course.sections.exists %}
+            <div class="flex flex-wrap gap-1 mb-4">
+                {% for section in course.sections.all %}
+                <span class="px-2 py-0.5 bg-gray-100 text-gray-600 text-xs rounded">{{ section.code }}</span>
+                {% endfor %}
+            </div>
+            {% endif %}
+            
+            <div class="flex justify-between items-center pt-4 border-t border-gray-100">
+                {% if course.is_free %}
+                <span class="text-green-600 font-bold">Free</span>
+                {% else %}
+                <span class="text-purple-600 font-bold">RWF {{ course.price|floatformat:0 }}</span>
+                {% endif %}
+                <a href="{% url 'course_detail' course.slug %}" class="px-4 py-2 bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-xl hover:from-purple-700 hover:to-blue-700 transition text-sm font-medium">
+                    View Course
+                </a>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-span-3 text-center py-16">
+        <div class="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <span class="text-4xl">🔍</span>
+        </div>
+        <h3 class="text-xl font-bold text-gray-900 mb-2">No courses found</h3>
+        <p class="text-gray-500">Try adjusting your search filters</p>
+    </div>
+    {% endfor %}
+</div>
+
+{% if page_obj.has_other_pages %}
+<div class="mt-8 flex justify-center gap-2">
+    {% if page_obj.has_previous %}
+    <a href="?page={{ page_obj.previous_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if selected_section %}&section={{ selected_section }}{% endif %}{% if selected_year %}&year={{ selected_year }}{% endif %}" class="px-4 py-2 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 transition">Previous</a>
+    {% endif %}
+    <span class="px-4 py-2 bg-purple-100 text-purple-700 rounded-xl font-medium">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+    <a href="?page={{ page_obj.next_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if selected_section %}&section={{ selected_section }}{% endif %}{% if selected_year %}&year={{ selected_year }}{% endif %}" class="px-4 py-2 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 transition">Next</a>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

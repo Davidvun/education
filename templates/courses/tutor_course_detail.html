@@ -1,0 +1,231 @@
+{% extends 'base.html' %}
+{% block title %}{{ course.title }} - Manage Course{% endblock %}
+{% block content %}
+<div class="bg-gradient-to-r from-purple-600 to-blue-600 rounded-2xl shadow-xl p-8 mb-8 text-white">
+    <div class="flex justify-between items-start">
+        <div>
+            <div class="flex items-center gap-3 mb-2">
+                {% if course.code %}
+                <span class="px-3 py-1 bg-white/20 rounded-lg text-sm font-bold">{{ course.code }}</span>
+                {% endif %}
+            </div>
+            <h1 class="text-4xl font-bold mb-2">{{ course.title }}</h1>
+            <p class="text-purple-100 text-lg">{{ course.description|truncatewords:20 }}</p>
+            <div class="flex gap-4 mt-4">
+                <div class="bg-white/20 rounded-lg px-4 py-2">
+                    <p class="text-sm text-purple-100">Chapters</p>
+                    <p class="text-2xl font-bold">{{ chapters.count }}</p>
+                </div>
+                <div class="bg-white/20 rounded-lg px-4 py-2">
+                    <p class="text-sm text-purple-100">Units</p>
+                    <p class="text-2xl font-bold">{{ course.units.count }}</p>
+                </div>
+                {% if course.year_level %}
+                <div class="bg-white/20 rounded-lg px-4 py-2">
+                    <p class="text-sm text-purple-100">Year Level</p>
+                    <p class="text-2xl font-bold">{{ course.get_year_level_display }}</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        <div class="flex flex-col gap-3">
+            <a href="{% url 'tutor_student_progress' course.id %}" class="px-6 py-3 bg-white text-purple-600 rounded-xl hover:bg-gray-100 transition font-medium shadow-lg flex items-center">
+                <span class="mr-2">📊</span> View Progress
+            </a>
+            <a href="{% url 'tutor_create_chapter' course.id %}" class="px-6 py-3 bg-white/20 text-white rounded-xl hover:bg-white/30 transition font-medium flex items-center">
+                <span class="mr-2">+</span> Add Chapter
+            </a>
+            <a href="{% url 'tutor_create_unit' course.id %}" class="px-6 py-3 bg-white/20 text-white rounded-xl hover:bg-white/30 transition font-medium flex items-center">
+                <span class="mr-2">+</span> Add Unit
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="space-y-6">
+    {% for chapter in chapters %}
+    <div class="bg-white rounded-2xl shadow-lg overflow-hidden">
+        <div class="bg-gradient-to-r from-indigo-600 to-purple-600 p-4 text-white">
+            <div class="flex justify-between items-center">
+                <div class="flex items-center gap-3">
+                    <span class="flex items-center justify-center w-10 h-10 rounded-xl bg-white/20 text-white font-bold">{{ chapter.order }}</span>
+                    <div>
+                        <h2 class="text-xl font-bold">Chapter {{ chapter.order }}: {{ chapter.title }}</h2>
+                        {% if chapter.description %}
+                        <p class="text-white/80 text-sm">{{ chapter.description|truncatewords:15 }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="flex gap-2">
+                    <a href="{% url 'tutor_edit_chapter' chapter.id %}" class="px-4 py-2 bg-white/20 text-white rounded-lg hover:bg-white/30 transition text-sm font-medium">Edit</a>
+                    <form method="post" action="{% url 'tutor_delete_chapter' chapter.id %}" class="inline" onsubmit="return confirm('Delete this chapter and all its units?');">
+                        {% csrf_token %}
+                        <button type="submit" class="px-4 py-2 bg-red-500/80 text-white rounded-lg hover:bg-red-600 transition text-sm font-medium">Delete</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <div class="p-4 space-y-4">
+            {% for unit in chapter.units.all %}
+            <div class="bg-gray-50 rounded-xl p-4 border border-gray-200">
+                <div class="flex justify-between items-start mb-3">
+                    <div class="flex items-center gap-3">
+                        <span class="flex items-center justify-center w-8 h-8 rounded-lg bg-purple-100 text-purple-600 font-bold text-sm">{{ unit.order }}</span>
+                        <div>
+                            <h3 class="font-bold text-gray-900">Unit {{ unit.order }}: {{ unit.title }}</h3>
+                            {% if unit.description %}
+                            <p class="text-gray-500 text-sm">{{ unit.description|truncatewords:10 }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="flex gap-2">
+                        <a href="{% url 'tutor_create_unit_quiz' unit.id %}" class="px-3 py-1.5 bg-green-100 text-green-700 rounded-lg hover:bg-green-200 transition text-sm font-medium">+ Quiz</a>
+                        <a href="{% url 'tutor_add_material' unit.id %}" class="px-3 py-1.5 bg-purple-100 text-purple-700 rounded-lg hover:bg-purple-200 transition text-sm font-medium">+ Material</a>
+                        <a href="{% url 'tutor_edit_unit' unit.id %}" class="px-3 py-1.5 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition text-sm font-medium">Edit</a>
+                    </div>
+                </div>
+                
+                {% if unit.quizzes.exists %}
+                <div class="mb-3 bg-green-50 rounded-lg p-3">
+                    <p class="text-sm font-semibold text-green-700 mb-2">Quizzes ({{ unit.quizzes.count }})</p>
+                    <div class="flex flex-wrap gap-2">
+                        {% for quiz in unit.quizzes.all %}
+                        <a href="{% url 'tutor_edit_quiz' quiz.id %}" class="px-3 py-1 bg-white rounded-lg text-sm border border-green-200 hover:bg-green-100 transition">
+                            {{ quiz.title }} ({{ quiz.get_total_questions }} Q)
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+                
+                {% if unit.materials.exists %}
+                <div class="space-y-2">
+                    {% for material in unit.materials.all %}
+                    <div class="flex items-center justify-between bg-white rounded-lg p-2 border border-gray-200">
+                        <div class="flex items-center gap-2">
+                            {% if material.material_type == 'video' %}
+                            <span class="text-blue-500">🎬</span>
+                            {% elif material.material_type == 'pdf' %}
+                            <span class="text-red-500">📄</span>
+                            {% else %}
+                            <span class="text-gray-500">📁</span>
+                            {% endif %}
+                            <span class="text-sm text-gray-700">{{ material.title }}</span>
+                            {% if material.is_free %}
+                            <span class="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded">Free</span>
+                            {% endif %}
+                        </div>
+                        <div class="flex gap-1">
+                            <a href="{% url 'tutor_edit_material' material.id %}" class="p-1 text-gray-400 hover:text-blue-600">Edit</a>
+                            <form method="post" action="{% url 'tutor_delete_material' material.id %}" class="inline" onsubmit="return confirm('Delete this material?');">
+                                {% csrf_token %}
+                                <button type="submit" class="p-1 text-gray-400 hover:text-red-600">Delete</button>
+                            </form>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+            {% empty %}
+            <div class="text-center py-8 text-gray-500">
+                <p>No units in this chapter yet.</p>
+                <a href="{% url 'tutor_create_unit' course.id %}" class="text-purple-600 hover:underline">Add a unit</a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endfor %}
+    
+    {% if units_without_chapter %}
+    <div class="bg-white rounded-2xl shadow-lg overflow-hidden">
+        <div class="bg-gradient-to-r from-gray-600 to-gray-700 p-4 text-white">
+            <h2 class="text-xl font-bold">Standalone Units (No Chapter)</h2>
+        </div>
+        <div class="p-4 space-y-4">
+            {% for unit in units_without_chapter %}
+            <div class="bg-gray-50 rounded-xl p-4 border border-gray-200">
+                <div class="flex justify-between items-start mb-3">
+                    <div class="flex items-center gap-3">
+                        <span class="flex items-center justify-center w-8 h-8 rounded-lg bg-gray-200 text-gray-600 font-bold text-sm">{{ unit.order }}</span>
+                        <div>
+                            <h3 class="font-bold text-gray-900">Unit {{ unit.order }}: {{ unit.title }}</h3>
+                            {% if unit.description %}
+                            <p class="text-gray-500 text-sm">{{ unit.description|truncatewords:10 }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="flex gap-2">
+                        <a href="{% url 'tutor_create_unit_quiz' unit.id %}" class="px-3 py-1.5 bg-green-100 text-green-700 rounded-lg hover:bg-green-200 transition text-sm font-medium">+ Quiz</a>
+                        <a href="{% url 'tutor_add_material' unit.id %}" class="px-3 py-1.5 bg-purple-100 text-purple-700 rounded-lg hover:bg-purple-200 transition text-sm font-medium">+ Material</a>
+                        <a href="{% url 'tutor_edit_unit' unit.id %}" class="px-3 py-1.5 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition text-sm font-medium">Edit</a>
+                    </div>
+                </div>
+                
+                {% if unit.quizzes.exists %}
+                <div class="mb-3 bg-green-50 rounded-lg p-3">
+                    <p class="text-sm font-semibold text-green-700 mb-2">Quizzes ({{ unit.quizzes.count }})</p>
+                    <div class="flex flex-wrap gap-2">
+                        {% for quiz in unit.quizzes.all %}
+                        <a href="{% url 'tutor_edit_quiz' quiz.id %}" class="px-3 py-1 bg-white rounded-lg text-sm border border-green-200 hover:bg-green-100 transition">
+                            {{ quiz.title }} ({{ quiz.get_total_questions }} Q)
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+                
+                {% if unit.materials.exists %}
+                <div class="space-y-2">
+                    {% for material in unit.materials.all %}
+                    <div class="flex items-center justify-between bg-white rounded-lg p-2 border border-gray-200">
+                        <div class="flex items-center gap-2">
+                            {% if material.material_type == 'video' %}
+                            <span class="text-blue-500">🎬</span>
+                            {% elif material.material_type == 'pdf' %}
+                            <span class="text-red-500">📄</span>
+                            {% else %}
+                            <span class="text-gray-500">📁</span>
+                            {% endif %}
+                            <span class="text-sm text-gray-700">{{ material.title }}</span>
+                            {% if material.is_free %}
+                            <span class="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded">Free</span>
+                            {% endif %}
+                        </div>
+                        <div class="flex gap-1">
+                            <a href="{% url 'tutor_edit_material' material.id %}" class="p-1 text-gray-400 hover:text-blue-600">Edit</a>
+                            <form method="post" action="{% url 'tutor_delete_material' material.id %}" class="inline" onsubmit="return confirm('Delete this material?');">
+                                {% csrf_token %}
+                                <button type="submit" class="p-1 text-gray-400 hover:text-red-600">Delete</button>
+                            </form>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+    
+    {% if not chapters and not units_without_chapter %}
+    <div class="bg-white rounded-2xl shadow-lg p-16 text-center">
+        <div class="w-20 h-20 bg-gradient-to-br from-purple-100 to-blue-100 rounded-full flex items-center justify-center mx-auto mb-6">
+            <span class="text-4xl">📚</span>
+        </div>
+        <h3 class="text-2xl font-bold text-gray-900 mb-2">No Content Yet</h3>
+        <p class="text-gray-500 text-lg mb-6">Start by creating a chapter or unit for your course!</p>
+        <div class="flex justify-center gap-4">
+            <a href="{% url 'tutor_create_chapter' course.id %}" class="px-8 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl hover:from-indigo-700 hover:to-purple-700 transition shadow-lg font-medium">
+                + Create Chapter
+            </a>
+            <a href="{% url 'tutor_create_unit' course.id %}" class="px-8 py-4 bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-xl hover:from-purple-700 hover:to-blue-700 transition shadow-lg font-medium">
+                + Create Unit
+            </a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

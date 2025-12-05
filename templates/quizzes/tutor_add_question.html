@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}Add Question{% endblock %}
+{% block content %}
+{% include 'partials/_page_header.html' with title="Add Question to "|add:quiz.title %}
+
+<form method="post" class="bg-white shadow-md rounded-lg p-8 max-w-2xl">
+    {% csrf_token %}
+    {% include 'partials/_textarea_field.html' with label="Question" name="question_text" required=True rows=3 %}
+    
+    <div class="grid grid-cols-3 gap-6 mb-6">
+        <div>
+            <label class="block text-gray-700 font-bold mb-2">Type</label>
+            <select name="question_type" class="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-blue-500">
+                <option value="mcq">Multiple Choice</option>
+                <option value="true_false">True/False</option>
+            </select>
+        </div>
+        <div>
+            <label class="block text-gray-700 font-bold mb-2">Points</label>
+            <input type="number" name="points" value="1" class="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-blue-500">
+        </div>
+        <div>
+            <label class="block text-gray-700 font-bold mb-2">Order</label>
+            <input type="number" name="order" value="{{ suggested_order }}" class="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-blue-500">
+        </div>
+    </div>
+    
+    <div class="mb-6">
+        <label class="block text-gray-700 font-bold mb-4">Answers</label>
+        <div id="answers-container">
+            {% for i in "0123" %}
+            <div class="flex gap-4 mb-3">
+                <input type="text" name="answer_text[]" placeholder="Answer {{ forloop.counter }}" class="flex-1 px-3 py-2 border rounded-md focus:ring-2 focus:ring-blue-500">
+                <label class="flex items-center"><input type="checkbox" name="is_correct[]" value="{{ i }}" class="mr-2">Correct</label>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    
+    {% with cancel_url=quiz.id|stringformat:"s" %}
+    {% include 'partials/_form_actions.html' with cancel_url="/tutor/quiz/"|add:cancel_url|add:"/edit/" submit_text="Add Question" %}
+    {% endwith %}
+</form>
+{% endblock %}

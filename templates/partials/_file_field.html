@@ -1,0 +1,11 @@
+<div class="mb-6">
+    <label class="block text-gray-700 font-bold mb-2">{{ label }}{% if required %} *{% endif %}</label>
+    {% if current_file %}
+    <p class="text-sm text-gray-600 mb-2">Current file: <a href="{{ current_file }}" target="_blank" class="text-blue-600 hover:underline">{{ current_file_name }}</a></p>
+    <p class="text-xs text-gray-500 mb-2">Upload a new file to replace the current one.</p>
+    {% endif %}
+    <input type="file" name="{{ name }}" {% if accept %}accept="{{ accept }}"{% endif %} 
+        {% if required %}required{% endif %}
+        class="w-full px-3 py-2 border rounded-md">
+    {% if help_text %}<p class="text-sm text-gray-600 mt-1">{{ help_text }}</p>{% endif %}
+</div>

@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}Add Video{% endblock %}
+{% block content %}
+{% include 'partials/_page_header.html' with title="Add Video to "|add:unit.title %}
+
+<form method="post" enctype="multipart/form-data" class="bg-white shadow-md rounded-lg p-8 max-w-2xl">
+    {% csrf_token %}
+    {% include 'partials/_text_field.html' with label="Title" name="title" required=True %}
+    
+    <div class="mb-6">
+        <label class="block text-gray-700 font-bold mb-2">YouTube Video URL *</label>
+        <input type="url" name="video_url" required class="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-blue-500" placeholder="https://www.youtube.com/watch?v=...">
+        <p class="text-sm text-gray-600 mt-2">
+            Paste your YouTube video URL here (including unlisted videos).<br>
+            <strong>Tip:</strong> To get the link, go to your YouTube video, click "Share", then copy the link
+        </p>
+    </div>
+    
+    {% include 'partials/_file_field.html' with label="Thumbnail" name="thumbnail" accept="image/*" %}
+    
+    <div class="grid grid-cols-2 gap-6 mb-6">
+        <div>
+            <label class="block text-gray-700 font-bold mb-2">Duration (seconds)</label>
+            <input type="number" name="duration" value="0" class="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-blue-500">
+        </div>
+        <div>
+            <label class="block text-gray-700 font-bold mb-2">Order</label>
+            <input type="number" name="order" value="{{ suggested_order }}" class="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-blue-500">
+        </div>
+    </div>
+    
+    <div class="mb-6">
+        {% include 'partials/_checkbox_field.html' with label="Make this video free" name="is_free" %}
+    </div>
+    
+    {% with cancel_url=unit.course.id|stringformat:"s" %}
+    {% include 'partials/_form_actions.html' with cancel_url="/tutor/course/"|add:cancel_url|add:"/" submit_text="Add Video" %}
+    {% endwith %}
+</form>
+{% endblock %}

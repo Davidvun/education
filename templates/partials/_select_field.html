@@ -1,0 +1,11 @@
+<div class="mb-6">
+    <label class="block text-gray-700 font-bold mb-2">{{ label }}{% if required %} *{% endif %}</label>
+    <select name="{{ name }}" {% if id %}id="{{ id }}"{% endif %} {% if required %}required{% endif %} 
+        class="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+        {% if placeholder %}<option value="">{{ placeholder }}</option>{% endif %}
+        {% for option in options %}
+        <option value="{{ option.value }}" {% if option.selected %}selected{% endif %}>{{ option.label }}</option>
+        {% endfor %}
+    </select>
+    {% if help_text %}<p class="text-sm text-gray-600 mt-1">{{ help_text }}</p>{% endif %}
+</div>

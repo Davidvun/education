@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}EduVault - Modern E-Learning{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            800: '#1e40af',
+                            900: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        .nav-link {
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: white;
+            transition: width 0.3s ease;
+        }
+
+        .nav-link:hover::after {
+            width: 100%;
+        }
+
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen flex flex-col">
+    <!-- Modern Navigation -->
+    <nav class="gradient-bg shadow-xl sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-20">
+                <div class="flex items-center space-x-8">
+                    <a href="/" class="flex items-center space-x-3 group">
+                        <div
+                            class="w-12 h-12 bg-white rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform">
+                            <span class="text-3xl">📚</span>
+                        </div>
+                        <span class="text-2xl font-bold text-white">EduVault</span>
+                    </a>
+                    {% if user.is_authenticated %}
+                    <div class="hidden md:flex items-center space-x-1">
+                        {% if user.role == 'admin' %}
+                        <a href="{% url 'admin_dashboard' %}"
+                            class="nav-link px-4 py-2 text-white hover:bg-white/10 rounded-lg">Dashboard</a>
+                        <a href="{% url 'admin_manage_users' %}"
+                            class="nav-link px-4 py-2 text-white hover:bg-white/10 rounded-lg">Users</a>
+                        <a href="{% url 'admin_manage_sections' %}"
+                            class="nav-link px-4 py-2 text-white hover:bg-white/10 rounded-lg">Sections</a>
+                        <a href="{% url 'admin_students_by_section' %}"
+                            class="nav-link px-4 py-2 text-white hover:bg-white/10 rounded-lg">Students</a>
+                        <a href="{% url 'admin_manage_courses' %}"
+                            class="nav-link px-4 py-2 text-white hover:bg-white/10 rounded-lg">Courses</a>
+                        {% elif user.role == 'tutor' %}
+                        <a href="{% url 'tutor_dashboard' %}"
+                            class="nav-link px-4 py-2 text-white hover:bg-white/10 rounded-lg">Dashboard</a>
+                        <a href="{% url 'tutor_my_courses' %}"
+                            class="nav-link px-4 py-2 text-white hover:bg-white/10 rounded-lg">My Courses</a>
+                        {% else %}
+                        <a href="{% url 'student_dashboard' %}"
+                            class="nav-link px-4 py-2 text-white hover:bg-white/10 rounded-lg">Dashboard</a>
+                        <a href="{% url 'course_catalog' %}"
+                            class="nav-link px-4 py-2 text-white hover:bg-white/10 rounded-lg">Browse Courses</a>
+                        <a href="{% url 'my_courses' %}"
+                            class="nav-link px-4 py-2 text-white hover:bg-white/10 rounded-lg">My Learning</a>
+                        <a href="{% url 'my_transcript' %}"
+                            class="nav-link px-4 py-2 text-white hover:bg-white/10 rounded-lg">Transcript</a>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="flex items-center space-x-4">
+                    {% if user.is_authenticated %}
+                    <div class="flex items-center space-x-3 bg-white/10 rounded-full px-4 py-2">
+                        <div class="w-8 h-8 bg-white rounded-full flex items-center justify-center">
+                            <span class="text-purple-600 font-bold text-sm">{{
+                                user.first_name.0|default:user.username.0|upper }}</span>
+                        </div>
+                        <div class="hidden md:block">
+                            <p class="text-white font-medium text-sm">{{ user.first_name|default:user.username }}</p>
+                            <p class="text-white/70 text-xs">{{ user.get_role_display }}</p>
+                        </div>
+                    </div>
+                    <a href="{% url 'logout' %}"
+                        class="px-5 py-2.5 bg-white/20 text-white rounded-lg hover:bg-white/30 transition font-medium">Logout</a>
+                    {% else %}
+                    <a href="{% url 'login' %}"
+                        class="px-5 py-2.5 text-white hover:bg-white/10 rounded-lg transition font-medium">Login</a>
+                    <a href="{% url 'register' %}"
+                        class="px-5 py-2.5 bg-white text-purple-600 rounded-lg hover:bg-gray-100 transition font-medium shadow-lg">Get
+                        Started</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Messages with Animation -->
+    {% if messages %}
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
+        {% for message in messages %}
+        <div
+            class="animate-fade-in p-4 mb-4 rounded-xl shadow-lg {% if message.tags == 'error' %}bg-red-50 border-l-4 border-red-500 text-red-800{% elif message.tags == 'success' %}bg-green-50 border-l-4 border-green-500 text-green-800{% else %}bg-blue-50 border-l-4 border-blue-500 text-blue-800{% endif %}">
+            <div class="flex items-center">
+                <span class="text-2xl mr-3">{% if message.tags == 'error' %}❌{% elif message.tags == 'success' %}✅{%
+                    else %}ℹ️{% endif %}</span>
+                <p class="font-medium">{{ message }}</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Modern Footer -->
+    <footer class="bg-gray-900 text-white mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <div class="col-span-1 md:col-span-2">
+                    <div class="flex items-center space-x-3 mb-4">
+                        <div
+                            class="w-10 h-10 bg-gradient-to-br from-purple-500 to-blue-500 rounded-lg flex items-center justify-center">
+                            <span class="text-2xl">📚</span>
+                        </div>
+                        <span class="text-xl font-bold">EduVault</span>
+                    </div>
+                    <p class="text-gray-400 mb-4">Empowering learners worldwide with quality education and innovative
+                        learning experiences.</p>
+                </div>
+                <div>
+                    <h3 class="font-bold mb-4">Quick Links</h3>
+                    <ul class="space-y-2 text-gray-400">
+                        <li><a href="{% url 'course_catalog' %}" class="hover:text-white transition">Browse Courses</a>
+                        </li>
+                        <li><a href="#" class="hover:text-white transition">About Us</a></li>
+                        <li><a href="#" class="hover:text-white transition">Contact</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="font-bold mb-4">Support</h3>
+                    <ul class="space-y-2 text-gray-400">
+                        <li><a href="#" class="hover:text-white transition">Help Center</a></li>
+                        <li><a href="#" class="hover:text-white transition">Privacy Policy</a></li>
+                        <li><a href="#" class="hover:text-white transition">Terms of Service</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="border-t border-gray-800 mt-8 pt-8 text-center text-gray-400">
+                <p>&copy; 2024 EduVault. All rights reserved. Made with ❤️ for learners everywhere.</p>
+            </div>
+        </div>
+    </footer>
+</body>
+
+</html>

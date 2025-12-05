@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% block title %}{% if material %}Edit Material{% else %}Add Material{% endif %}{% endblock %}
+{% block content %}
+<h1 class="text-3xl font-bold mb-8">
+    {% if material %}Edit Material: {{ material.title }}{% else %}Add Material to {{ unit.title }}{% endif %}
+</h1>
+<form method="post" enctype="multipart/form-data" class="bg-white shadow-md rounded-lg p-8 max-w-2xl">
+    {% csrf_token %}
+    <div class="mb-6">
+        <label class="block text-gray-700 font-bold mb-2">Title</label>
+        <input type="text" name="title" value="{{ material.title|default:'' }}" required
+            class="w-full px-3 py-2 border rounded-md">
+    </div>
+    <div class="mb-6">
+        <label class="block text-gray-700 font-bold mb-2">Material Type</label>
+        <select name="material_type" id="material_type" class="w-full px-3 py-2 border rounded-md">
+            <option value="pdf" {% if material.material_type == 'pdf' %}selected{% endif %}>PDF</option>
+            <option value="doc" {% if material.material_type == 'doc' %}selected{% endif %}>Document</option>
+            <option value="slide" {% if material.material_type == 'slide' %}selected{% endif %}>Slides</option>
+            <option value="video" {% if material.material_type == 'video' %}selected{% endif %}>Video Link</option>
+            <option value="other" {% if material.material_type == 'other' %}selected{% endif %}>Other</option>
+        </select>
+    </div>
+
+    <div class="mb-6 {% if material.material_type == 'video' %}hidden{% endif %}" id="file_upload_section">
+        <label class="block text-gray-700 font-bold mb-2">File (PDF, PPT, DOC, etc.)</label>
+        {% if material.file %}
+        <p class="text-sm text-gray-600 mb-2">Current file: <a href="{{ material.file.url }}" target="_blank" class="text-blue-600 hover:underline">{{ material.file.name }}</a></p>
+        <p class="text-xs text-gray-500 mb-2">Upload a new file to replace the current one.</p>
+        {% endif %}
+        <input type="file" name="file" id="file_input" class="w-full px-3 py-2 border rounded-md" {% if not material %}required{% endif %}>
+    </div>
+
+    <div class="mb-6 {% if material.material_type != 'video' %}hidden{% endif %}" id="video_url_section">
+        <label class="block text-gray-700 font-bold mb-2">YouTube Video URL *</label>
+        <input type="url" name="video_url" id="video_url_input" value="{{ material.video_url|default:'' }}"
+            class="w-full px-3 py-2 border rounded-md" placeholder="https://www.youtube.com/watch?v=...">
+        <p class="text-sm text-gray-600 mt-2">
+            Paste your YouTube video URL here (including unlisted videos).<br>
+            <strong>Tip:</strong> To get the link, go to your YouTube video, click "Share", then copy the link
+        </p>
+    </div>
+
+    <div class="mb-6">
+        <label class="flex items-center">
+            <input type="checkbox" name="is_free" {% if material.is_free %}checked{% endif %} class="mr-2">
+            Make this material free
+        </label>
+        <label class="flex items-center mt-2 {% if material.material_type == 'video' %}hidden{% endif %}" id="downloadable_option">
+            <input type="checkbox" name="is_downloadable" {% if material.is_downloadable or not material %}checked{% endif %} class="mr-2">
+            Allow download
+        </label>
+    </div>
+    <div class="flex justify-between">
+        <a href="{% url 'tutor_course_detail' unit.course.id %}" class="px-6 py-2 border rounded-md hover:bg-gray-50">Cancel</a>
+        <button type="submit" class="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
+            {% if material %}Update{% else %}Add{% endif %} Material
+        </button>
+    </div>
+</form>
+
+<script>
+    const materialTypeSelect = document.getElementById('material_type');
+    const fileUploadSection = document.getElementById('file_upload_section');
+    const videoUrlSection = document.getElementById('video_url_section');
+    const fileInput = document.getElementById('file_input');
+    const videoUrlInput = document.getElementById('video_url_input');
+    const downloadableOption = document.getElementById('downloadable_option');
+
+    function updateRequiredFields() {
+        if (materialTypeSelect.value === 'video') {
+            fileInput.removeAttribute('required');
+            videoUrlInput.setAttribute('required', 'required');
+        } else {
+            {% if not material %}
+            fileInput.setAttribute('required', 'required');
+            {% else %}
+            fileInput.removeAttribute('required');
+            {% endif %}
+            videoUrlInput.removeAttribute('required');
+        }
+    }
+
+    materialTypeSelect.addEventListener('change', function () {
+        if (this.value === 'video') {
+            fileUploadSection.classList.add('hidden');
+            videoUrlSection.classList.remove('hidden');
+            downloadableOption.classList.add('hidden');
+        } else {
+            fileUploadSection.classList.remove('hidden');
+            videoUrlSection.classList.add('hidden');
+            downloadableOption.classList.remove('hidden');
+        }
+        updateRequiredFields();
+    });
+
+    updateRequiredFields();
+</script>
+{% endblock %}

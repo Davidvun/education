@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}Create Quiz{% endblock %}
+{% block content %}
+{% include 'partials/_page_header.html' with title="Create Quiz for "|add:video.title %}
+
+<form method="post" class="bg-white shadow-md rounded-lg p-8 max-w-2xl">
+    {% csrf_token %}
+    {% include 'partials/_text_field.html' with label="Quiz Title" name="title" required=True %}
+    {% include 'partials/_textarea_field.html' with label="Description" name="description" rows=3 %}
+    
+    <div class="grid grid-cols-3 gap-6 mb-6">
+        <div>
+            <label class="block text-gray-700 font-bold mb-2">Pass Percentage</label>
+            <input type="number" name="pass_percentage" value="70" min="0" max="100" class="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-blue-500">
+        </div>
+        <div>
+            <label class="block text-gray-700 font-bold mb-2">Time Limit (minutes)</label>
+            <input type="number" name="time_limit" value="30" class="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-blue-500">
+        </div>
+        <div>
+            <label class="block text-gray-700 font-bold mb-2">Max Attempts</label>
+            <input type="number" name="max_attempts" value="0" min="0" class="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-blue-500">
+            <p class="text-sm text-gray-500 mt-1">0 = unlimited attempts</p>
+        </div>
+    </div>
+    
+    <div class="mb-6">
+        <label class="block text-gray-700 font-bold mb-2">Deadline (Optional)</label>
+        <input type="datetime-local" name="deadline" class="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-blue-500">
+        <p class="text-sm text-gray-500 mt-1">Students cannot take the quiz after this deadline. Leave empty for no deadline.</p>
+    </div>
+    
+    {% with cancel_url=video.unit.course.id|stringformat:"s" %}
+    {% include 'partials/_form_actions.html' with cancel_url="/tutor/course/"|add:cancel_url|add:"/" submit_text="Create Quiz" %}
+    {% endwith %}
+</form>
+{% endblock %}
